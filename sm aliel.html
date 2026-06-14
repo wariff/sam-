@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schriftlich subtrahieren – Erklärung & Übungen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FCFBF7;
+    --desk:#E7E1D5;
+    --grid:#E4E9F1;
+    --ink:#2E3440;
+    --ink-soft:#5C6473;
+    --red:#D7263D;
+    --rand:#EBB4BC;
+    --einer:#E2711D;
+    --zehner:#2A8C9C;
+    --hunderter:#7A5AA6;
+    --highlight:#FFE6A0;
+    --go:#2FA56A;
+    --go-dark:#268a57;
+    --cell:clamp(2.5rem,12.5vw,3.4rem);
+    --radius:18px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+
+  body{
+    font-family:"Fredoka","Segoe UI",system-ui,sans-serif;
+    background:var(--desk);
+    color:var(--ink);
+    line-height:1.45;
+    padding:18px 12px 40px;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .sheet{
+    position:relative;
+    width:100%;
+    max-width:600px;
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:var(--cell) var(--cell);
+    background-position:-1px -1px;
+    border-radius:var(--radius);
+    box-shadow:0 12px 30px rgba(46,52,64,.16),0 2px 6px rgba(46,52,64,.08);
+    padding:clamp(22px,5.5vw,40px);
+    padding-left:clamp(30px,8vw,52px);
+    overflow:hidden;
+  }
+  .sheet::before{
+    content:"";
+    position:absolute;
+    top:0;bottom:0;
+    left:clamp(16px,4.5vw,30px);
+    width:2px;
+    background:var(--rand);
+  }
+
+  header{margin-bottom:18px;}
+  h1{
+    font-weight:700;
+    font-size:clamp(1.45rem,6.3vw,2.1rem);
+    letter-spacing:-.01em;
+    line-height:1.1;
+  }
+  h1 .minus{color:var(--red);}
+  .subtitle{
+    font-family:"Patrick Hand","Comic Sans MS",cursive;
+    color:var(--ink-soft);
+    font-size:clamp(1rem,4vw,1.2rem);
+    margin-top:4px;
+  }
+
+  /* legend */
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 14px;
+    margin:14px 0 22px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:.82rem;
+    color:var(--ink-soft);
+    font-weight:500;
+  }
+  .dot{
+    width:1.35rem;height:1.35rem;
+    border-radius:7px;
+    display:grid;place-items:center;
+    color:#fff;font-weight:700;font-size:.85rem;
+  }
+  .dot.h{background:var(--hunderter);}
+  .dot.z{background:var(--zehner);}
+  .dot.e{background:var(--einer);}
+
+  /* calculation grid */
+  .calc{
+    display:grid;
+    grid-template-columns:repeat(4,var(--cell));
+    justify-content:center;
+    margin:6px auto 4px;
+    user-select:none;
+  }
+  .opcell,.numcell,.hcell{
+    height:var(--cell);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+  .hcell{
+    height:calc(var(--cell)*.85);
+    font-weight:700;
+    font-size:clamp(.95rem,4vw,1.2rem);
+  }
+  .hcell.h{color:var(--hunderter);}
+  .hcell.z{color:var(--zehner);}
+  .hcell.e{color:var(--einer);}
+
+  .numcell{
+    font-size:clamp(1.7rem,8.5vw,2.5rem);
+    font-weight:600;
+    transition:background .25s ease;
+    border-radius:6px;
+  }
+  .opcell{
+    font-size:clamp(1.6rem,8vw,2.3rem);
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+
+  .is-active{background:var(--highlight);}
+
+  .dig{position:relative;z-index:1;transition:color .25s ease;}
+  .dig.used{color:#aab0bd;}
+
+  .prefix{
+    position:absolute;
+    left:.22em;top:.06em;
+    font-size:.5em;
+    font-weight:700;
+    color:var(--red);
+    display:none;
+    z-index:2;
+  }
+  .prefix.show{display:block;animation:pop .35s ease;}
+
+  .reduce{
+    position:absolute;
+    top:-.12em;right:.05em;
+    font-size:.5em;
+    font-weight:700;
+    color:var(--red);
+    display:none;
+    z-index:2;
+  }
+  .reduce.show{display:block;animation:pop .35s ease;}
+
+  .strike{
+    position:absolute;
+    top:50%;left:50%;
+    width:78%;height:3px;
+    background:var(--red);
+    border-radius:2px;
+    transform:translate(-50%,-50%) rotate(-22deg);
+    display:none;
+    z-index:2;
+  }
+  .strike.show{display:block;animation:draw .3s ease;}
+
+  .calcline{
+    grid-column:1 / -1;
+    height:4px;
+    background:var(--ink);
+    border-radius:3px;
+    margin:5px 0;
+  }
+
+  .rescell .dig{opacity:0;color:var(--ink);}
+  .rescell .dig.show{opacity:1;animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+
+  /* narration note */
+  .note{
+    margin-top:22px;
+    background:#FFFDF6;
+    border:1.5px solid #EFE7D2;
+    border-left:5px solid var(--zehner);
+    border-radius:14px;
+    padding:16px 18px;
+  }
+  .note-tag{
+    font-weight:700;
+    font-size:.95rem;
+    margin-bottom:6px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .note-tag .pin{font-size:1.1rem;}
+  .note-body{
+    font-family:"Patrick Hand","Comic Sans MS",cursive;
+    font-size:clamp(1.02rem,4.3vw,1.22rem);
+    color:#3a4150;
+  }
+  .note-body .ph{
+    font-family:"Fredoka",sans-serif;
+    font-weight:600;
+    background:var(--highlight);
+    padding:0 6px;
+    border-radius:6px;
+    white-space:nowrap;
+  }
+  .note-body .ok{color:var(--go-dark);font-family:"Fredoka",sans-serif;font-weight:600;}
+
+  /* base-ten illustration */
+  .blocks{
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px dashed #E2D9C4;
+    flex-wrap:wrap;
+  }
+  .blocks.show{display:flex;animation:fade .4s ease;}
+  .rod{
+    width:18px;height:120px;
+    background:var(--zehner);
+    border-radius:4px;
+    background-image:repeating-linear-gradient(
+      to bottom,transparent 0,transparent 10px,
+      rgba(255,255,255,.55) 10px,rgba(255,255,255,.55) 12px);
+  }
+  .arrow{font-size:1.6rem;color:var(--ink-soft);}
+  .cubes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+  .cube{width:18px;height:18px;background:var(--einer);border-radius:4px;}
+  .blocks-cap{
+    width:100%;text-align:center;
+    font-family:"Patrick Hand",cursive;
+    color:var(--ink-soft);margin-top:4px;font-size:1.05rem;
+  }
+
+  /* controls */
+  .controls{margin-top:22px;display:flex;flex-direction:column;gap:14px;}
+  .progress{display:flex;justify-content:center;gap:9px;}
+  .pdot{width:11px;height:11px;border-radius:50%;background:#DAD3C4;transition:all .25s ease;}
+  .pdot.on{background:var(--ink);transform:scale(1.25);}
+  .pdot.done{background:var(--go);}
+
+  .buttons{display:flex;gap:12px;}
+  button{
+    flex:1;
+    font-family:"Fredoka",sans-serif;
+    font-size:1.05rem;font-weight:600;
+    padding:14px 16px;border-radius:14px;border:none;cursor:pointer;
+    transition:transform .1s ease,background .2s ease,box-shadow .2s ease;
+  }
+  button:active{transform:translateY(1px);}
+  .btn-back{background:#fff;color:var(--ink);border:2px solid #DCD5C6;flex:0 0 38%;}
+  .btn-back:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-soft{background:#fff;color:var(--ink);border:2px solid #DCD5C6;}
+  .btn-next{background:var(--go);color:#fff;box-shadow:0 4px 0 var(--go-dark);}
+  .btn-next:hover{background:var(--go-dark);}
+  button:focus-visible{outline:3px solid var(--zehner);outline-offset:2px;}
+
+  .linkback{
+    flex:0 0 auto;background:none;border:none;box-shadow:none;
+    color:var(--zehner);font-weight:500;font-size:.95rem;
+    padding:4px 0;text-align:left;display:inline-block;
+  }
+
+  /* takeaway */
+  .merke{
+    margin-top:24px;background:#FBF3DE;border-radius:14px;
+    padding:14px 16px;font-size:.95rem;color:#4a4636;
+    display:flex;gap:10px;align-items:flex-start;
+  }
+  .merke .bulb{font-size:1.25rem;flex:0 0 auto;}
+
+  /* practice */
+  .qcount{text-align:center;font-weight:600;color:var(--ink-soft);margin:2px 0 10px;font-size:1rem;}
+  .ansbox{
+    width:var(--cell);height:var(--cell);
+    border:2.5px solid #C9CCDD;border-radius:9px;background:#fff;
+    text-align:center;font-family:"Fredoka",sans-serif;font-weight:600;
+    font-size:clamp(1.5rem,8vw,2.3rem);color:var(--ink);outline:none;
+    -moz-appearance:textfield;
+  }
+  .ansbox:focus{border-color:var(--zehner);box-shadow:0 0 0 3px rgba(42,140,156,.18);}
+  .ansbox.correct{border-color:var(--go);background:#EAF7F0;color:var(--go-dark);}
+  .ansbox.wrong{border-color:var(--red);background:#FCEBED;color:var(--red);}
+  .ansbox.shown{border-color:var(--zehner);background:#EAF3F6;}
+  .ansbox::-webkit-outer-spin-button,.ansbox::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+  .feedback{
+    margin-top:18px;border-radius:14px;padding:14px 16px;border-left:5px solid;
+    display:none;font-family:"Patrick Hand",cursive;
+    font-size:clamp(1.02rem,4.3vw,1.2rem);
+  }
+  .feedback.show{display:block;animation:fade .3s ease;}
+  .feedback.ok{background:#EAF7F0;border-color:var(--go);color:#205e3f;}
+  .feedback.no{background:#FCEBED;border-color:var(--red);color:#8f1f2c;}
+  .feedback.info{background:#EAF3F6;border-color:var(--zehner);color:#1f5b66;}
+  .feedback strong{font-family:"Fredoka",sans-serif;font-weight:600;}
+
+  .summary{text-align:center;padding:10px 0;}
+  .sum-emoji{font-size:3rem;}
+  .summary h2{font-weight:700;font-size:1.5rem;margin:6px 0;}
+  .sum-score{font-family:"Patrick Hand",cursive;font-size:1.2rem;color:var(--ink-soft);}
+  .sum-score strong{font-family:"Fredoka",sans-serif;}
+  .stars{font-size:1.8rem;letter-spacing:4px;color:#E8B23A;margin:10px 0 4px;}
+  .summary .linkback{text-align:center;margin-top:10px;}
+
+  @keyframes pop{from{transform:scale(.4);opacity:0;}to{transform:scale(1);opacity:1;}}
+  @keyframes draw{from{width:0;opacity:0;}to{opacity:1;}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+  <main class="sheet">
+
+  <!-- ============ ERKLÄRUNG ============ -->
+  <section id="learnView">
+    <header>
+      <h1>Schriftlich subtrahieren <span class="minus">−</span></h1>
+      <p class="subtitle">Eine Minus-Aufgabe Schritt für Schritt: so rechnest du sie auf dem Papier.</p>
+    </header>
+
+    <div class="legend">
+      <span class="chip"><span class="dot h">H</span>Hunderter</span>
+      <span class="chip"><span class="dot z">Z</span>Zehner</span>
+      <span class="chip"><span class="dot e">E</span>Einer</span>
+    </div>
+
+    <div class="calc" id="calc">
+      <div class="opcell"></div>
+      <div class="hcell h" data-col="H">H</div>
+      <div class="hcell z" data-col="Z">Z</div>
+      <div class="hcell e" data-col="E">E</div>
+
+      <div class="opcell"></div>
+      <div class="numcell" data-col="H"><span class="dig">5</span></div>
+      <div class="numcell" data-col="Z">
+        <span class="dig" id="mZdig">6</span>
+        <span class="reduce" id="reduceZ">5</span>
+        <span class="strike" id="strikeZ"></span>
+      </div>
+      <div class="numcell" data-col="E">
+        <span class="prefix" id="borrowE">1</span>
+        <span class="dig">2</span>
+      </div>
+
+      <div class="opcell">−</div>
+      <div class="numcell" data-col="H"><span class="dig">2</span></div>
+      <div class="numcell" data-col="Z"><span class="dig">4</span></div>
+      <div class="numcell" data-col="E"><span class="dig">7</span></div>
+
+      <div class="calcline"></div>
+
+      <div class="opcell"></div>
+      <div class="numcell rescell" data-col="H"><span class="dig" id="rH">3</span></div>
+      <div class="numcell rescell" data-col="Z"><span class="dig" id="rZ">1</span></div>
+      <div class="numcell rescell" data-col="E"><span class="dig" id="rE">5</span></div>
+    </div>
+
+    <section class="note">
+      <div class="note-tag"><span class="pin">✏️</span><span id="noteTitle"></span></div>
+      <div class="note-body" id="noteBody"></div>
+      <div class="blocks" id="blocks">
+        <div class="rod"></div>
+        <div class="arrow">→</div>
+        <div class="cubes">
+          <div class="cube"></div><div class="cube"></div><div class="cube"></div>
+          <div class="cube"></div><div class="cube"></div><div class="cube"></div>
+          <div class="cube"></div><div class="cube"></div><div class="cube"></div>
+          <div class="cube"></div>
+        </div>
+        <div class="blocks-cap">1 Zehner = 10 Einer</div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="progress" id="progress"></div>
+      <div class="buttons">
+        <button class="btn-back" id="btnBack">← Zurück</button>
+        <button class="btn-next" id="btnNext">Weiter →</button>
+      </div>
+    </div>
+
+    <div class="merke">
+      <span class="bulb">💡</span>
+      <span><strong>Merk dir:</strong> Rechne immer von rechts nach links – zuerst die Einer. Ist die Ziffer oben kleiner als unten, borgst du dir 1 beim linken Nachbarn.</span>
+    </div>
+  </section>
+
+  <!-- ============ ÜBUNGEN ============ -->
+  <section id="practiceView" hidden>
+    <header>
+      <h1>Übungsaufgaben ✏️</h1>
+      <p class="subtitle">Rechne aus und gib dein Ergebnis in die Kästchen ein.</p>
+    </header>
+    <button class="linkback toLearn">← Zurück zur Erklärung</button>
+
+    <div id="questionCard">
+      <div class="legend">
+        <span class="chip"><span class="dot h">H</span>Hunderter</span>
+        <span class="chip"><span class="dot z">Z</span>Zehner</span>
+        <span class="chip"><span class="dot e">E</span>Einer</span>
+      </div>
+
+      <div class="qcount">Aufgabe <span id="qNum">1</span> von 5</div>
+      <div class="progress" id="pProgress"></div>
+
+      <div class="calc">
+        <div class="opcell"></div>
+        <div class="hcell h">H</div>
+        <div class="hcell z">Z</div>
+        <div class="hcell e">E</div>
+
+        <div class="opcell"></div>
+        <div class="numcell"><span class="dig" id="pmH">0</span></div>
+        <div class="numcell"><span class="dig" id="pmZ">0</span></div>
+        <div class="numcell"><span class="dig" id="pmE">0</span></div>
+
+        <div class="opcell">−</div>
+        <div class="numcell"><span class="dig" id="psH">0</span></div>
+        <div class="numcell"><span class="dig" id="psZ">0</span></div>
+        <div class="numcell"><span class="dig" id="psE">0</span></div>
+
+        <div class="calcline"></div>
+
+        <div class="opcell"></div>
+        <input class="ansbox" id="piH" inputmode="numeric" maxlength="1" aria-label="Hunderter">
+        <input class="ansbox" id="piZ" inputmode="numeric" maxlength="1" aria-label="Zehner">
+        <input class="ansbox" id="piE" inputmode="numeric" maxlength="1" aria-label="Einer">
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="controls">
+        <div class="buttons" id="rowMain">
+          <button class="btn-soft" id="btnReveal" style="display:none">Lösung zeigen</button>
+          <button class="btn-next" id="btnCheck">Prüfen</button>
+        </div>
+        <div class="buttons" id="rowNext" style="display:none">
+          <button class="btn-next" id="btnNextQ">Nächste Aufgabe →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="summary" class="summary" hidden>
+      <div class="sum-emoji" id="sumEmoji">🌟</div>
+      <h2 id="sumHead">Stark gemacht!</h2>
+      <p class="sum-score" id="sumScore"></p>
+      <div class="stars" id="stars"></div>
+      <div class="controls">
+        <div class="buttons"><button class="btn-next" id="btnNewSet">Neue Aufgaben ↺</button></div>
+      </div>
+      <button class="linkback toLearn">← Zurück zur Erklärung</button>
+    </div>
+  </section>
+
+  </main>
+
+<script>
+  /* ---------- ERKLÄRUNG ---------- */
+  const steps = [
+    {title:"Schritt 1: Untereinander schreiben",
+     body:'Schreib die Zahlen genau untereinander: Einer unter Einer, Zehner unter Zehner, Hunderter unter Hunderter. Zieh einen Strich darunter. Wir fangen immer ganz <strong>rechts</strong> an – bei den Einern.',
+     active:["E"],results:0,reduce:false,borrow:false,blocks:false},
+    {title:"Schritt 2: Die Einer – hier müssen wir borgen",
+     body:'<span class="ph">2 − 7</span> geht nicht, 7 ist größer als 2. Also borgen wir uns <strong>1 Zehner</strong> vom Nachbarn: aus den 6 Zehnern werden 5 (rot durchgestrichen). Der geliehene Zehner sind 10 Einer extra – aus 2 wird <strong>12</strong>. Jetzt: <span class="ph">12 − 7 = 5</span>.',
+     active:["E"],results:1,reduce:true,borrow:true,blocks:true},
+    {title:"Schritt 3: Die Zehner",
+     body:'Oben stehen jetzt nur noch 5 Zehner (einen hast du ja verliehen). <span class="ph">5 − 4 = 1</span>. Diesmal ganz ohne Borgen – super!',
+     active:["Z"],results:2,reduce:true,borrow:true,blocks:false},
+    {title:"Schritt 4: Die Hunderter",
+     body:'Zum Schluss die Hunderter: <span class="ph">5 − 2 = 3</span>. Auch das geht ganz leicht.',
+     active:["H"],results:3,reduce:true,borrow:true,blocks:false},
+    {title:"Geschafft! 🎉",
+     body:'Das Ergebnis lautet <span class="ph">562 − 247 = 315</span>.<br>Tipp zum Prüfen (Probe): rechne dein Ergebnis <strong>+</strong> die untere Zahl: <span class="ok">315 + 247 = 562</span> ✓. Stimmt – du hast richtig gerechnet!',
+     active:["H","Z","E"],results:3,reduce:true,borrow:true,blocks:false}
+  ];
+
+  let i=0;
+  const calc=document.getElementById("calc");
+  const noteTitle=document.getElementById("noteTitle");
+  const noteBody=document.getElementById("noteBody");
+  const blocks=document.getElementById("blocks");
+  const btnBack=document.getElementById("btnBack");
+  const btnNext=document.getElementById("btnNext");
+  const progress=document.getElementById("progress");
+
+  steps.forEach(()=>{const d=document.createElement("div");d.className="pdot";progress.appendChild(d);});
+  const pdots=[...progress.children];
+
+  const reduceEl=document.getElementById("reduceZ");
+  const strikeEl=document.getElementById("strikeZ");
+  const mZdig=document.getElementById("mZdig");
+  const borrowEl=document.getElementById("borrowE");
+  const resDigs={H:document.getElementById("rH"),Z:document.getElementById("rZ"),E:document.getElementById("rE")};
+  const resOrder=["E","Z","H"];
+
+  function render(){
+    const s=steps[i];
+    noteTitle.textContent=s.title;
+    noteBody.innerHTML=s.body;
+    calc.querySelectorAll("[data-col]").forEach(el=>el.classList.toggle("is-active",s.active.includes(el.dataset.col)));
+    reduceEl.classList.toggle("show",s.reduce);
+    strikeEl.classList.toggle("show",s.reduce);
+    mZdig.classList.toggle("used",s.reduce);
+    borrowEl.classList.toggle("show",s.borrow);
+    resOrder.forEach((col,idx)=>resDigs[col].classList.toggle("show",idx<s.results));
+    blocks.classList.toggle("show",s.blocks);
+    pdots.forEach((d,idx)=>d.classList.toggle("on",idx===i));
+    btnBack.disabled=(i===0);
+    btnNext.textContent=(i===steps.length-1)?"Zu den Übungen →":"Weiter →";
+  }
+
+  btnNext.addEventListener("click",()=>{
+    if(i===steps.length-1){goPractice();return;}
+    i++;render();
+  });
+  btnBack.addEventListener("click",()=>{if(i>0){i--;render();}});
+  render();
+
+  /* ---------- ÜBUNGEN ---------- */
+  const learnView=document.getElementById("learnView");
+  const practiceView=document.getElementById("practiceView");
+
+  function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+  function makeProblem(){
+    let a,b;
+    do{a=rand(130,999);b=rand(100,899);}while(a-b<100);
+    return {a,b,ans:a-b};
+  }
+  function digits(n){return [Math.floor(n/100)%10,Math.floor(n/10)%10,n%10];}
+
+  let problems=[],qi=0,solved=[];
+  const qNum=document.getElementById("qNum");
+  const pProgress=document.getElementById("pProgress");
+  let pdotsP=[];
+  const pm={H:document.getElementById("pmH"),Z:document.getElementById("pmZ"),E:document.getElementById("pmE")};
+  const ps={H:document.getElementById("psH"),Z:document.getElementById("psZ"),E:document.getElementById("psE")};
+  const pi={H:document.getElementById("piH"),Z:document.getElementById("piZ"),E:document.getElementById("piE")};
+  const piArr=[pi.H,pi.Z,pi.E];
+  const feedback=document.getElementById("feedback");
+  const rowMain=document.getElementById("rowMain");
+  const rowNext=document.getElementById("rowNext");
+  const btnCheck=document.getElementById("btnCheck");
+  const btnReveal=document.getElementById("btnReveal");
+  const btnNextQ=document.getElementById("btnNextQ");
+  const questionCard=document.getElementById("questionCard");
+  const summary=document.getElementById("summary");
+
+  function buildPDots(){
+    pProgress.innerHTML="";pdotsP=[];
+    for(let k=0;k<5;k++){const d=document.createElement("div");d.className="pdot";pProgress.appendChild(d);pdotsP.push(d);}
+  }
+  function newSet(){
+    problems=Array.from({length:5},makeProblem);
+    solved=[false,false,false,false,false];
+    qi=0;buildPDots();
+    summary.hidden=true;questionCard.hidden=false;
+    loadQuestion();
+  }
+  function loadQuestion(){
+    const p=problems[qi];
+    qNum.textContent=qi+1;
+    const ad=digits(p.a),bd=digits(p.b);
+    pm.H.textContent=ad[0];pm.Z.textContent=ad[1];pm.E.textContent=ad[2];
+    ps.H.textContent=bd[0];ps.Z.textContent=bd[1];ps.E.textContent=bd[2];
+    piArr.forEach(b=>{b.value="";b.disabled=false;b.className="ansbox";});
+    feedback.className="feedback";feedback.innerHTML="";
+    rowMain.style.display="flex";rowNext.style.display="none";
+    btnReveal.style.display="none";btnCheck.style.display="";
+    pdotsP.forEach((d,k)=>{d.classList.toggle("on",k===qi);d.classList.toggle("done",solved[k]);});
+    setTimeout(()=>pi.H.focus(),60);
+  }
+  function readEntered(){
+    if(pi.H.value===""||pi.Z.value===""||pi.E.value==="")return null;
+    return (+pi.H.value)*100+(+pi.Z.value)*10+(+pi.E.value);
+  }
+  function check(){
+    const p=problems[qi];
+    const entered=readEntered();
+    if(entered===null){
+      feedback.className="feedback info show";
+      feedback.innerHTML="Trag in <strong>jedes</strong> Kästchen eine Ziffer ein.";
+      return;
+    }
+    if(entered===p.ans){
+      solved[qi]=true;
+      piArr.forEach(b=>{b.disabled=true;b.classList.remove("wrong");b.classList.add("correct");});
+      feedback.className="feedback ok show";
+      feedback.innerHTML="Richtig! 🎉 <strong>"+p.a+" − "+p.b+" = "+p.ans+"</strong>";
+      rowMain.style.display="none";rowNext.style.display="flex";
+      pdotsP[qi].classList.add("done");
+    }else{
+      feedback.className="feedback no show";
+      feedback.innerHTML="Das stimmt noch nicht. Schau dir die Stellen noch einmal an und versuch es erneut!";
+      piArr.forEach(b=>{b.classList.remove("correct");b.classList.add("wrong");});
+      btnReveal.style.display="";
+    }
+  }
+  function reveal(){
+    const p=problems[qi];
+    const ad=digits(p.ans);
+    pi.H.value=ad[0];pi.Z.value=ad[1];pi.E.value=ad[2];
+    piArr.forEach(b=>{b.disabled=true;b.classList.remove("wrong","correct");b.classList.add("shown");});
+    feedback.className="feedback info show";
+    feedback.innerHTML="Die richtige Lösung ist <strong>"+p.a+" − "+p.b+" = "+p.ans+"</strong>.";
+    rowMain.style.display="none";rowNext.style.display="flex";
+  }
+  function nextQ(){qi++;if(qi>=5){showSummary();}else{loadQuestion();}}
+  function showSummary(){
+    questionCard.hidden=true;summary.hidden=false;
+    const n=solved.filter(Boolean).length;
+    document.getElementById("sumScore").innerHTML="Du hast <strong>"+n+" von 5</strong> Aufgaben richtig gelöst.";
+    document.getElementById("stars").textContent="★".repeat(n)+"☆".repeat(5-n);
+    const emoji=document.getElementById("sumEmoji"),head=document.getElementById("sumHead");
+    if(n===5){emoji.textContent="🏆";head.textContent="Perfekt!";}
+    else if(n>=3){emoji.textContent="🌟";head.textContent="Stark gemacht!";}
+    else{emoji.textContent="💪";head.textContent="Gut geübt – Übung macht den Meister!";}
+  }
+
+  piArr.forEach((box,idx)=>{
+    box.addEventListener("input",()=>{
+      box.value=box.value.replace(/\D/g,"").slice(0,1);
+      box.classList.remove("wrong");
+      if(box.value && idx<piArr.length-1)piArr[idx+1].focus();
+    });
+    box.addEventListener("keydown",(e)=>{
+      if(e.key==="Backspace" && box.value==="" && idx>0)piArr[idx-1].focus();
+      if(e.key==="Enter")check();
+    });
+  });
+
+  btnCheck.addEventListener("click",check);
+  btnReveal.addEventListener("click",reveal);
+  btnNextQ.addEventListener("click",nextQ);
+  document.getElementById("btnNewSet").addEventListener("click",newSet);
+  document.querySelectorAll(".toLearn").forEach(b=>b.addEventListener("click",()=>{
+    practiceView.hidden=true;learnView.hidden=false;window.scrollTo({top:0,behavior:"smooth"});
+  }));
+
+  function goPractice(){
+    learnView.hidden=true;practiceView.hidden=false;
+    newSet();window.scrollTo({top:0,behavior:"smooth"});
+  }
+</script>
+</body>
+</html>
